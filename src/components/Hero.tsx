@@ -1,8 +1,9 @@
 import { ArrowDown } from 'lucide-react';
-import { restaurantConfig } from '../data/restaurant';
+import { restaurantConfig as defaultRestaurantConfig } from '../data/restaurant';
+import type { RestaurantConfig } from '../types/menu';
 import { DishImage } from './DishImage';
 
-export function Hero() {
+export function Hero({ config = defaultRestaurantConfig }: { config?: RestaurantConfig }) {
   const handleExploreClick = () => {
     const menuEl = document.getElementById('menu');
     if (menuEl) {
@@ -46,7 +47,7 @@ export function Hero() {
               </button>
 
               <span className="text-xs text-[#B8B8B8] whitespace-nowrap">
-                {restaurantConfig.openingHours}
+                {config.openingHours}
               </span>
             </div>
           </div>
@@ -55,7 +56,7 @@ export function Hero() {
           <div className="lg:col-span-7">
             <div className="relative h-48 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#171717] shadow-[0_20px_50px_rgba(0,0,0,0.55)] sm:h-72 lg:h-full lg:min-h-[340px]">
               <DishImage
-                src={restaurantConfig.heroImage}
+                src={config.heroImage}
                 alt="EMBER & SPICE signature tandoor feast with butter chicken, chicken tikka, garlic naan, and saffron biryani"
                 className="h-full w-full"
                 priority

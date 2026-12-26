@@ -39,8 +39,13 @@ export const MenuCard = memo(function MenuCard({
   onIncrease,
   onDecrease,
 }: MenuCardProps) {
-  const actionControl =
-    quantity === 0 ? (
+  const isSoldOut = item.availability === 'sold_out';
+
+  const actionControl = isSoldOut ? (
+    <span className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/[0.1] bg-[#202020] px-4 py-2 text-xs font-semibold text-[#B8B8B8] whitespace-nowrap sm:w-auto sm:min-w-[96px]">
+      Sold Out
+    </span>
+  ) : quantity === 0 ? (
       <button
         type="button"
         onClick={() => onAdd(item)}
@@ -82,14 +87,22 @@ export const MenuCard = memo(function MenuCard({
     );
 
   return (
-    <article className="group flex flex-row gap-4 rounded-2xl border border-white/[0.08] bg-[#171717] p-4 transition-all duration-200 sm:flex-col sm:gap-0 sm:overflow-hidden sm:p-0 sm:hover:-translate-y-0.5 sm:hover:border-white/[0.15] sm:hover:shadow-[0_14px_32px_rgba(0,0,0,0.45)]">
+    <article
+      className={`group flex flex-row gap-4 rounded-2xl border border-white/[0.08] bg-[#171717] p-4 transition-all duration-200 sm:flex-col sm:gap-0 sm:overflow-hidden sm:p-0 ${
+        isSoldOut
+          ? 'opacity-70'
+          : 'sm:hover:-translate-y-0.5 sm:hover:border-white/[0.15] sm:hover:shadow-[0_14px_32px_rgba(0,0,0,0.45)]'
+      }`}
+    >
       {/* Desktop / Tablet Top Image */}
       <div className="hidden aspect-[4/3] w-full overflow-hidden sm:block">
         <DishImage
           src={item.image}
           alt={item.name}
           category={item.category}
-          className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]"
+          className={`h-full w-full transition-transform duration-300 ${
+            isSoldOut ? 'grayscale-[40%]' : 'group-hover:scale-[1.03]'
+          }`}
         />
       </div>
 
@@ -102,13 +115,22 @@ export const MenuCard = memo(function MenuCard({
             ·
           </span>
           <span>{item.category}</span>
-          {item.isBestseller && (
+          {isSoldOut ? (
             <>
               <span aria-hidden="true" className="text-white/25">
                 ·
               </span>
-              <span className="font-semibold text-[#F5C16C]">Bestseller</span>
+              <span className="font-semibold text-rose-400">Sold out</span>
             </>
+          ) : (
+            item.isBestseller && (
+              <>
+                <span aria-hidden="true" className="text-white/25">
+                  ·
+                </span>
+                <span className="font-semibold text-[#F5C16C]">Bestseller</span>
+              </>
+            )
           )}
         </div>
 

@@ -4,50 +4,80 @@ import type { CartItem, MenuItem } from '../types/menu';
 
 const CART_STORAGE_KEY = 'ember_spice_cart_v1';
 
-const MENU_BY_ID = new Map<string, MenuItem>(
-  MENU_ITEMS.map((menuItem) => [menuItem.id, menuItem])
-);
-
-function readStoredCart(): CartItem[] {
-  if (typeof window === 'undefined') {
-    return [];
-  }
+function readStoredCartRaw(): Array<{ id: string; quantity: number }> {
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
+    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    const hydrated: CartItem[] = [];
+    if (!Array.isArray(parsed)) return [];
+    const out: Array<{ id: string; quantity: number }> = [];
     for (const entry of parsed) {
       if (typeof entry !== 'object' || entry === null) continue;
       const quantity = (entry as CartItem).quantity;
       const itemId = (entry as CartItem).item?.id;
       if (
-        typeof itemId !== 'string' ||
-        typeof quantity !== 'number' ||
-        !Number.isInteger(quantity) ||
-        quantity <= 0
+        typeof itemId === 'string' &&
+        typeof quantity === 'number' &&
+        Number.isInteger(quantity) &&
+        quantity > 0
       ) {
-        continue;
-      }
-      const liveItem = MENU_BY_ID.get(itemId);
-      if (liveItem) {
-        hydrated.push({ item: liveItem, quantity });
+        out.push({ id: itemId, quantity });
       }
     }
-    return hydrated;
+    return out;
   } catch {
     return [];
   }
 }
 
-export function useCart() {
-  const [items, setItems] = useState<CartItem[]>(() => readStoredCart());
+function hydrateWithCatalog(
+  rawEntries: Array<{ id: string; quantity: number }>,
+  catalog: MenuItem[]
+): CartItem[] {
+  const byId = new Map<string, MenuItem>(catalog.map((item) => [item.id, item]));
+  const hydrated: CartItem[] = [];
+  for (const entry of rawEntries) {
+    const liveItem = byId.get(entry.id);
+    if (liveItem && liveItem.availability !== 'unavailable' && liveItem.availability !== 'sold_out') {
+      hydrated.push({ item: liveItem, quantity: entry.quantity });
+    }
+  }
+  return hydrated;
+}
+
+export function useCart(liveMenu: MenuItem[] = MENU_ITEMS) {
+  const [items, setItems] = useState<CartItem[]>(() =>
+    hydrateWithCatalog(readStoredCartRaw(), liveMenu)
+  );
+
+  // Re-sync cart prices & availability whenever live server menu updates
+  useEffect(() => {
+    setItems((prev) => {
+      if (prev.length === 0) return prev;
+      const byId = new Map<string, MenuItem>(liveMenu.map((m) => [m.id, m]));
+      let changed = false;
+      const next: CartItem[] = [];
+      for (const entry of prev) {
+        const liveItem = byId.get(entry.item.id);
+        if (!liveItem || liveItem.availability === 'unavailable' || liveItem.availability === 'sold_out') {
+          changed = true;
+          continue;
+        }
+        if (
+          liveItem.price !== entry.item.price ||
+          liveItem.name !== entry.item.name ||
+          liveItem.image !== entry.item.image
+        ) {
+          changed = true;
+          next.push({ item: liveItem, quantity: entry.quantity });
+        } else {
+          next.push(entry);
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [liveMenu]);
 
   useEffect(() => {
     try {
@@ -58,6 +88,9 @@ export function useCart() {
   }, [items]);
 
   const addItem = useCallback((menuItem: MenuItem) => {
+    if (menuItem.availability === 'sold_out' || menuItem.availability === 'unavailable') {
+      return;
+    }
     setItems((prev) => {
       const existingIndex = prev.findIndex((entry) => entry.item.id === menuItem.id);
       if (existingIndex === -1) {

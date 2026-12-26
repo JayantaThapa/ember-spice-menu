@@ -1,9 +1,13 @@
 import { Clock, Flame, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { restaurantConfig } from '../data/restaurant';
+import { restaurantConfig as defaultRestaurantConfig } from '../data/restaurant';
+import type { RestaurantConfig } from '../types/menu';
 import { buildDirectWhatsAppUrl } from '../utils/whatsapp';
 
-export function Footer() {
-  const directWhatsAppUrl = buildDirectWhatsAppUrl();
+export function Footer({ config = defaultRestaurantConfig }: { config?: RestaurantConfig }) {
+  const directWhatsAppUrl = buildDirectWhatsAppUrl(
+    config.restaurantPhone,
+    config.restaurantName
+  );
 
   return (
     <footer
@@ -16,22 +20,29 @@ export function Footer() {
           {/* Brand & Direct WhatsApp CTA */}
           <div className="lg:col-span-5">
             <div className="flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E59B3B]/30 bg-[#171717] text-[#E59B3B]"
-              >
-                <Flame className="h-4 w-4" />
-              </span>
+              {config.logoUrl ? (
+                <img
+                  src={config.logoUrl}
+                  alt={`${config.restaurantName} logo`}
+                  className="h-9 w-9 rounded-xl border border-[#E59B3B]/30 object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E59B3B]/30 bg-[#171717] text-[#E59B3B]"
+                >
+                  <Flame className="h-4 w-4" />
+                </span>
+              )}
               <div>
                 <h2
                   id="contact-heading"
                   className="font-display text-xl font-bold tracking-wide text-white"
                 >
-                  {restaurantConfig.restaurantName}
+                  {config.restaurantName}
                 </h2>
-                <p className="text-xs text-[#B8B8B8]">
-                  {restaurantConfig.subtitle}
-                </p>
+                <p className="text-xs text-[#B8B8B8]">{config.subtitle}</p>
               </div>
             </div>
 
@@ -61,10 +72,10 @@ export function Footer() {
                 Phone
               </h3>
               <a
-                href={`tel:${restaurantConfig.displayPhone.replace(/\s+/g, '')}`}
+                href={`tel:${config.displayPhone.replace(/\s+/g, '')}`}
                 className="mt-1.5 block text-sm text-[#B8B8B8] transition-colors hover:text-[#F5C16C]"
               >
-                {restaurantConfig.displayPhone}
+                {config.displayPhone}
               </a>
             </div>
 
@@ -77,7 +88,7 @@ export function Footer() {
                 Opening Hours
               </h3>
               <p className="mt-1.5 text-sm leading-relaxed text-[#B8B8B8]">
-                {restaurantConfig.openingHours}
+                {config.openingHours}
               </p>
             </div>
 
@@ -90,7 +101,7 @@ export function Footer() {
                 Address
               </h3>
               <p className="mt-1.5 text-sm leading-relaxed text-[#B8B8B8]">
-                {restaurantConfig.restaurantAddress}
+                {config.restaurantAddress}
               </p>
             </div>
           </div>
@@ -99,7 +110,7 @@ export function Footer() {
         {/* Quiet Copyright Bar */}
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/[0.06] pt-6 text-xs text-[#B8B8B8]/80 sm:flex-row sm:items-center">
           <p>
-            &copy; {new Date().getFullYear()} {restaurantConfig.restaurantName}. All rights reserved.
+            &copy; {new Date().getFullYear()} {config.restaurantName}. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
             <a href="#menu" className="transition-colors hover:text-white">
@@ -110,6 +121,9 @@ export function Footer() {
             </a>
             <a href="#top" className="transition-colors hover:text-white">
               Back to top
+            </a>
+            <a href="/admin" className="transition-colors hover:text-[#F5C16C]">
+              Admin
             </a>
           </div>
         </div>
